@@ -1,0 +1,7 @@
+node_modules/
+dist/
+dist-standalone/
+hangul-review.html
+*.tsbuildinfo
+.DS_Store
+*.log
