@@ -12,6 +12,7 @@ export interface UserSettings {
   showRomaja: boolean;
   showFingerColors: boolean;
   autoSpeak: boolean;
+  voiceName: string;
   selectedStage: 1 | 2 | 3 | 4 | 5;
   autoUnlockStage: boolean;
 }
@@ -57,6 +58,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   showRomaja: false,
   showFingerColors: true,
   autoSpeak: false,
+  voiceName: '',
   selectedStage: 1,
   autoUnlockStage: true,
 };

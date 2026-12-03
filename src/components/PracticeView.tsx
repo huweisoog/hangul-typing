@@ -28,7 +28,13 @@ import {
   UserSettings,
 } from '../services/storage';
 import { playCompleteChime, playErrorSound, playKeySound } from '../services/sound';
-import { isSpeechSupported, speakKorean } from '../services/speech';
+import {
+  getKoreanVoices,
+  isSpeechSupported,
+  KoreanVoiceOption,
+  speakKorean,
+  subscribeVoicesChanged,
+} from '../services/speech';
 import { JamoGuideBar } from './JamoGuideBar';
 import { VirtualKeyboard } from './VirtualKeyboard';
 
@@ -127,6 +133,15 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const [hesitating, setHesitating] = useState(false);
 
   const [summary, setSummary] = useState<RoundSummary | null>(null);
+  const [voiceOptions, setVoiceOptions] = useState<KoreanVoiceOption[]>(() =>
+    getKoreanVoices()
+  );
+
+  useEffect(() => {
+    const refresh = () => setVoiceOptions(getKoreanVoices());
+    refresh();
+    return subscribeVoicesChanged(refresh);
+  }, []);
 
   const lastStrokeAtRef = useRef<number>(0);
   const jamoStatsRef = useRef(jamoStats);
@@ -311,13 +326,20 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     return wordSpans.find((s) => charIdx >= s.startIdx && charIdx < s.endIdx) ?? null;
   }, [wordSpans, charIdx]);
 
+  const speakWithPref = useCallback(
+    (text: string) => {
+      speakKorean(text, { voiceName: settings.voiceName || undefined });
+    },
+    [settings.voiceName]
+  );
+
   const speakCurrent = useCallback(() => {
     if (activeSentence) {
-      speakKorean(activeSentence.ko);
+      speakWithPref(activeSentence.ko);
     } else if (activeWordSpan) {
-      speakKorean(activeWordSpan.item.ko);
+      speakWithPref(activeWordSpan.item.ko);
     }
-  }, [activeSentence, activeWordSpan]);
+  }, [activeSentence, activeWordSpan, speakWithPref]);
 
   const finishRound = useCallback(
     (finalStrokes: number, finalErrors: number, finalMisses: Record<string, number>) => {
@@ -528,7 +550,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           if (!isSentenceLayout && settings.autoSpeak) {
             const finishedSpan = wordSpans.find((sp) => sp.endIdx - 1 === charIdx);
             if (finishedSpan) {
-              speakKorean(finishedSpan.item.ko);
+              speakWithPref(finishedSpan.item.ko);
             }
           }
 
@@ -538,7 +560,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           } else {
             // Finished entire current sentence or entire word batch!
             if (isSentenceLayout && activeSentence && settings.autoSpeak) {
-              speakKorean(activeSentence.ko);
+              speakWithPref(activeSentence.ko);
             }
 
             if (isSentenceLayout && activeSentenceIdx + 1 < sentenceBatch.length) {
@@ -613,6 +635,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     handleNextRound,
     resetRoundMetrics,
     speakCurrent,
+    speakWithPref,
   ]);
 
   // Live computed CPM & Accuracy
@@ -867,6 +890,26 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               自动朗读 {settings.autoSpeak ? '开' : '关'}
             </button>
           )}
+          {voiceOptions.length > 1 && (
+            <select
+              className="deck-select"
+              style={{ fontSize: 12, padding: '3px 8px' }}
+              value={settings.voiceName || voiceOptions[0].name}
+              onChange={(e) => {
+                const nextVoice = e.target.value;
+                onUpdateSettings({ voiceName: nextVoice });
+                speakKorean('안녕하세요', { voiceName: nextVoice });
+              }}
+              title="选择韩语朗读音色（优先推荐自然人声 / Google 韩语）"
+              aria-label="选择韩语朗读音色"
+            >
+              {voiceOptions.map((v) => (
+                <option key={v.name} value={v.name}>
+                  音色: {v.label}
+                </option>
+              ))}
+            </select>
+          )}
           <button
             className={`mini-toggle ${settings.showFingerColors ? 'on' : ''}`}
             onClick={() =>
@@ -1006,7 +1049,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                     key={`${it.ko}-${idx}`}
                     type="button"
                     className="learned-pill"
-                    onClick={() => speakKorean(it.ko)}
+                    onClick={() => speakWithPref(it.ko)}
                   >
                     <span className="learned-ko">{it.ko}</span>
                     {it.zh && <span className="learned-zh">{it.zh}</span>}
@@ -1025,7 +1068,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                 <button
                   type="button"
                   className="speak-btn"
-                  onClick={() => speakKorean(activeSentence.ko)}
+                  onClick={() => speakWithPref(activeSentence.ko)}
                 >
                   🔊 朗读本句 (Tab)
                 </button>
@@ -1085,7 +1128,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                       className={`word-unit ${isActiveWord ? 'active-word' : ''} ${
                         isDoneWord ? 'done-word' : ''
                       }`}
-                      onClick={() => speakKorean(span.item.ko)}
+                      onClick={() => speakWithPref(span.item.ko)}
                       title="点击朗读这个韩语词"
                     >
                       <div className="word-ko">
@@ -1130,7 +1173,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                 <button
                   type="button"
                   className="speak-btn"
-                  onClick={() => speakKorean(activeWordSpan.item.ko)}
+                  onClick={() => speakWithPref(activeWordSpan.item.ko)}
                 >
                   🔊 朗读「{activeWordSpan.item.ko}」
                 </button>
