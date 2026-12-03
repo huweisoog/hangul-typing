@@ -1,5 +1,7 @@
 # 한글.review — 韩语 2-Beolsik 盲打与双语词汇训练站
 
+🌐 **在线直接练习**：https://huweisoog.github.io/hangul-typing/
+
 受 [type.review](https://type.review/#/practice) 启发，专为「认识韩文字母 + 英文可完全盲打 + 零韩语键盘基础」的学习者打造的韩语两套式（두벌식 / 2-Beolsik）打字与词汇学习应用。
 
 ## 核心亮点
